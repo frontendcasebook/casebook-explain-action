@@ -37,7 +37,7 @@ for (const r of results) {
   console.log(`${r.file}: ${r.findings.length} finding(s)${bad ? `, ${bad} fail the build` : ''}.`);
   md += `<details open><summary>${r.findings.length} finding(s)${bad ? `, ${bad} fail the build` : ''}</summary>\n\n`;
   for (const f of r.findings) {
-    md += `- ${fails(f) ? '✗' : f.level === 'fix' ? '!' : '·'} **${esc(f.title)}**${f.detail ? ` (${esc(f.detail)})` : ''}`;
+    md += `- ${fails(f) ? '✗ ' : f.level === 'fix' ? '' : 'Note: '}**${esc(f.title)}**${f.detail ? ` (${esc(f.detail)})` : ''}`;
     if (f.why) md += `. ${esc(f.why)}`;
     if (f.fix) md += ` **Fix:** ${esc(f.fix)}`;
     if (f.case) md += ` [Read the case](${f.case})`;
