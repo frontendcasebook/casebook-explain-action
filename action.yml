@@ -1,0 +1,54 @@
+name: Frontend Casebook Explain
+description: Explain Lighthouse, axe, HAR, bundle stats and other frontend reports in the job summary, with the Frontend Casebook case behind each finding.
+author: Animesh Pandey
+branding:
+  icon: book-open
+  color: orange
+inputs:
+  files:
+    description: Report files or globs, separated by spaces, commas or new lines. Lighthouse JSON (Lighthouse CI writes .lighthouseci/lhr-*.json), axe results, HAR exports, saved response headers, bundle stats from webpack, Rollup, Vite or esbuild, Chrome traces and logs, gzipped or not.
+    required: true
+  budget:
+    description: Chunk size limit for bundle stats, in KB. explain's default is 200.
+    default: ''
+  forbid:
+    description: Fail when these reach the bundle, comma-separated. Package names such as msw or @axe-core/*, or path globs such as **/__mocks__/**.
+    default: ''
+  budget-eager:
+    description: Fail when the first-load JavaScript is over this many KB.
+    default: ''
+  fail-on:
+    description: Fail the step when a finding matches. "any", or ids such as big-chunk or har:chunk-404, comma-separated. Empty only reports.
+    default: ''
+  version:
+    description: Version of @frontendcasebook/explain to run.
+    default: '0.1'
+outputs:
+  findings:
+    description: Number of findings across all reports.
+    value: ${{ steps.explain.outputs.findings }}
+  failing:
+    description: Number of findings that fail the build.
+    value: ${{ steps.explain.outputs.failing }}
+runs:
+  using: composite
+  steps:
+    - name: Install explain
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: npm install --no-audit --no-fund --loglevel=error --prefix "$RUNNER_TEMP/casebook-explain" "@frontendcasebook/explain@$VERSION"
+    - id: explain
+      name: Explain the reports
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_BUDGET: ${{ inputs.budget }}
+        INPUT_FORBID: ${{ inputs.forbid }}
+        INPUT_BUDGET_EAGER: ${{ inputs.budget-eager }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        EXPLAIN_BIN: ${{ runner.temp }}/casebook-explain/node_modules/@frontendcasebook/explain/bin/explain.js
+      run: |
+        shopt -s globstar nullglob
+        files=( ${INPUT_FILES//,/ } )
+        node "$GITHUB_ACTION_PATH/run.mjs" "${files[@]}"

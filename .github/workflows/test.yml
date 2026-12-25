@@ -1,0 +1,50 @@
+name: Test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Unit tests
+        run: |
+          npm install --no-audit --no-fund --loglevel=error --prefix "$RUNNER_TEMP/explain" @frontendcasebook/explain@0.1
+          EXPLAIN_BIN="$RUNNER_TEMP/explain/node_modules/@frontendcasebook/explain/bin/explain.js" node --test 'test/*.test.mjs'
+      - id: reports
+        name: A Lighthouse report and bundle stats, reported
+        uses: ./
+        with:
+          files: test/fixtures/*.json
+      - id: fails
+        name: fail-on fails the step
+        uses: ./
+        continue-on-error: true
+        with:
+          files: test/fixtures/bundle-stats.json
+          fail-on: big-chunk
+      - id: budget
+        name: A raised budget passes
+        uses: ./
+        with:
+          files: test/fixtures/bundle-stats.json
+          budget: '5000'
+          fail-on: big-chunk
+      - name: Check the results
+        env:
+          REPORTS: ${{ steps.reports.outputs.findings }}
+          FAILS: ${{ steps.fails.outcome }}
+          FAILS_FAILING: ${{ steps.fails.outputs.failing }}
+          BUDGET_FAILING: ${{ steps.budget.outputs.failing }}
+        run: |
+          echo "reports=$REPORTS fails=$FAILS/$FAILS_FAILING budget=$BUDGET_FAILING"
+          test "$REPORTS" = 39
+          test "$FAILS" = failure
+          test "$FAILS_FAILING" = 1
+          test "$BUDGET_FAILING" = 0
